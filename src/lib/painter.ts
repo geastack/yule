@@ -231,6 +231,7 @@ export class Painter {
     settles: boolean,
   ) {
     if (count === 0) return;
+    const chip = native565(colour);
 
     if (typeof stampSnowBatch === "function") {
       stampSnowBatch(
@@ -246,7 +247,7 @@ export class Painter {
         count,
         WIDTH,
         HEIGHT,
-        colour,
+        chip,
         settles,
       );
       return;
@@ -264,7 +265,7 @@ export class Painter {
         (y >> 2) & (PHASES - 1),
         (x >> 4) - half,
         (y >> 4) - half,
-        colour,
+        chip,
         settles,
       );
     }
@@ -359,10 +360,10 @@ export class Painter {
         const alpha: i32 = (coverage[at + i] * strength) >> 11;
         const p: i32 = row + i;
         if (alpha > 0) {
-          const old: i32 = pixels[p];
+          const old: i32 = standard565(pixels[p]);
           const under: i32 = (old | (old << 16)) & SPREAD;
           const mixed: i32 = ((under * (32 - alpha) + colour * alpha) >>> 5) & SPREAD;
-          pixels[p] = mixed | (mixed >>> 16);
+          pixels[p] = native565(mixed | (mixed >>> 16));
         }
       }
       row += WIDTH;
@@ -380,10 +381,10 @@ export class Painter {
     for (let j: i32 = 0; j < rows; j++) {
       for (let i: i32 = 0; i < width; i++) {
         const p: i32 = row + i;
-        const old: i32 = pixels[p];
+        const old: i32 = standard565(pixels[p]);
         const under: i32 = (old | (old << 16)) & SPREAD;
         const mixed: i32 = ((under * (32 - alpha) + colour * alpha) >>> 5) & SPREAD;
-        pixels[p] = mixed | (mixed >>> 16);
+        pixels[p] = native565(mixed | (mixed >>> 16));
       }
       row += WIDTH;
     }
@@ -409,11 +410,11 @@ export class Painter {
         const light: i32 = (coverage[line + i] * strength) >> 8;
         if (light > 0) {
           const p: i32 = row + i;
-          const old: i32 = pixels[p];
+          const old: i32 = standard565(pixels[p]);
           const red: i32 = Math.min(31, (old >> 11) + ((r * light) >> 11));
           const green: i32 = Math.min(63, ((old >> 5) & 63) + ((g * light) >> 10));
           const blue: i32 = Math.min(31, (old & 31) + ((b * light) >> 11));
-          pixels[p] = (red << 11) | (green << 5) | blue;
+          pixels[p] = native565((red << 11) | (green << 5) | blue);
         }
       }
       row += WIDTH;

@@ -46,8 +46,7 @@ export const CANVAS_ID = "yule-globe";
 const ATTACH_TRIES = 10;
 
 // The panel: the globe's window, uploaded every frame, over the wooden base,
-// a static asset the display skips once it is up. (Each upload converts the
-// whole image, so the smaller the window, the faster the frame.)
+// a static asset the display skips once it is up.
 //
 // Every canvas call goes through the `ctx` field: generated code passes a
 // context parameter by value, and a copy's recorded commands are lost.
@@ -135,8 +134,11 @@ class Yule {
     }
     const globe = GLOBES[shown];
     this.scene.build(globe);
-    painter.reload();
+    // Star detection examines the asset's standard RGB565 channels. Convert
+    // once per globe so restores and snow tiles copy native words directly.
     this.stars.load(this.picture, this.scene.depth);
+    for (let i: i32 = 0; i < PIXELS; i++) this.picture[i] = native565(this.picture[i]);
+    painter.reload();
     this.lights.init(globe, shown);
     this.smoke.load(globe);
     this.sway.init(globe);

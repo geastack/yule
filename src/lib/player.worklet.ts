@@ -78,7 +78,7 @@ class Player extends AudioWorkletProcessor {
     this.step = Math.round((SONG_RATE / sampleRate) * 65536);
     this.port.onmessage = (event) => {
       if (typeof event.data === "string") this.message(event.data);
-      else this.queue(new Int16Array(event.data));
+      else this.queue(new Int16Array(event.data as ArrayBuffer));
     };
   }
 

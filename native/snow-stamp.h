@@ -1,8 +1,12 @@
 #pragma once
 
 #include "gea_runtime.h"
+#include "pixel.h"
 
 namespace yule {
+
+using gea::framework::graphics::pixel::native565;
+using gea::framework::graphics::pixel::standard565;
 
 template <typename T>
 inline T* writable(const gea::TypedArray<T>& view) {
@@ -110,11 +114,11 @@ inline void glowSprite(const gea::TypedArray<std::uint16_t>& pixels,
     for (int x = 0; x < size; ++x) {
       const int light = (lightAt[x] * strength) >> 8;
       if (!light) continue;
-      const auto old = row[x];
+      const int old = standard565(row[x]);
       const int red = std::min(31, (old >> 11) + ((r * light) >> 11));
       const int green = std::min(63, ((old >> 5) & 63) + ((g * light) >> 10));
       const int blue = std::min(31, (old & 31) + ((b * light) >> 11));
-      row[x] = static_cast<std::uint16_t>((red << 11) | (green << 5) | blue);
+      row[x] = native565((red << 11) | (green << 5) | blue);
     }
   }
 }
@@ -130,10 +134,10 @@ inline void blendSprite(const gea::TypedArray<std::uint16_t>& pixels,
     for (int x = 0; x < size; ++x) {
       const int alpha = (alphaAt[x] * strength) >> 11;
       if (!alpha) continue;
-      const std::uint32_t old = row[x];
+      const std::uint32_t old = standard565(row[x]);
       const auto under = (old | (old << 16)) & spread;
       const auto mixed = ((under * (32 - alpha) + colour * alpha) >> 5) & spread;
-      row[x] = static_cast<std::uint16_t>(mixed | (mixed >> 16));
+      row[x] = native565(mixed | (mixed >> 16));
     }
   }
 }
