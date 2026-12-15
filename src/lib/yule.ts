@@ -2,7 +2,6 @@ import {
   type CanvasRenderingContext2D,
   type GeaCanvasElement,
   type GeaEmbeddedImage,
-  type ImageData565,
   loadAssetImage,
   Profiler,
   readCacheFile,
@@ -53,11 +52,31 @@ const ATTACH_TRIES = 10;
 class Screen {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly base: GeaEmbeddedImage = loadAssetImage("art/base.png");
-  readonly image: ImageData565;
+  readonly pixels = new Uint16Array(PIXELS);
+  private readonly upload: () => void;
 
   constructor(ctx: CanvasRenderingContext2D) {
     this.ctx = ctx;
-    this.image = ctx.createImageData565(WIDTH, HEIGHT);
+    // The effect blends packed pairs internally. Only expose RGBA bytes to Canvas.
+    const image = ctx.createImageData(WIDTH, HEIGHT);
+    const data = image.data;
+    const pixels = this.pixels;
+    this.upload = () => {
+      for (let i = 0; i < WIDTH * HEIGHT; i++) {
+        const color = pixels[i];
+        const r = (color >> 11) & 31;
+        const g = (color >> 5) & 63;
+        const b = color & 31;
+        const red = (r << 3) | (r >> 2);
+        const green = (g << 2) | (g >> 4);
+        const blue = (b << 3) | (b >> 2);
+        data[i * 4] = red;
+        data[i * 4 + 1] = green;
+        data[i * 4 + 2] = blue;
+        data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(image, WINDOW_X, WINDOW_Y);
+    };
   }
 
   present() {
@@ -67,7 +86,7 @@ class Screen {
     // with variable ones the display re-sends the whole panel every frame.
     this.ctx.clear();
     this.ctx.drawImage(this.base, 0, WINDOW_Y + HEIGHT);
-    this.ctx.putImageData(this.image, WINDOW_X, WINDOW_Y);
+    this.upload();
     this.ctx.endBatch();
   }
 }
@@ -134,10 +153,7 @@ class Yule {
     }
     const globe = GLOBES[shown];
     this.scene.build(globe);
-    // Star detection examines the asset's standard RGB565 channels. Convert
-    // once per globe so restores and snow tiles copy native words directly.
     this.stars.load(this.picture, this.scene.depth);
-    for (let i: i32 = 0; i < PIXELS; i++) this.picture[i] = native565(this.picture[i]);
     painter.reload();
     this.lights.init(globe, shown);
     this.smoke.load(globe);
@@ -247,7 +263,7 @@ class Yule {
 
     const screen = new Screen(canvas.getContext("2d"));
     this.screen = screen;
-    this.painter = new Painter(screen.image.data16, this.picture, this.scene.depth);
+    this.painter = new Painter(screen.pixels, this.picture, this.scene.depth);
     this.showGlobe(settings.globe);
     requestAnimationFrame(this.tick);
   }
